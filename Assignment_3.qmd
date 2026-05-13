@@ -1,0 +1,130 @@
+---
+title: "Assignment 3"
+author: "Rachel F"
+format: html
+editor: visual
+---
+
+## Quarto
+
+Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+
+## Running Code
+
+When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+
+**Part 1:** Build an Air Quality Dataset
+
+```{r}
+#Part 1
+day = seq(1:365)
+pm25 = runif(365, min=5, max=38)
+season = as.factor(c("winter", "spring", "summer", "fall"))
+season = as.factor(ifelse(day <= 90, "winter",
+           ifelse(day <= 180, "spring",
+           ifelse(day <= 270, "summer",
+           ifelse(day <= 365, "fall")))))
+risk = NA
+#create data frame
+air_quality = data.frame(day, pm25, season, risk)
+```
+
+**Part 2:** Classify Risk with a For Loop
+
+```{r}
+#| echo: true
+#Classify Risk with a For Loop 
+
+current_streak <- 0
+max_unhealthy_streak <- 0
+
+for (i in 1:nrow(air_quality)) { 
+  if(air_quality$pm25[i] < 12) {
+    air_quality$risk[i] <- "good"
+  } else if (air_quality$pm25[i] <= 35.4) {
+    air_quality$risk[i] <- "moderate"
+  } else {air_quality$risk[i] <- "unhealthy"}
+}
+
+if (air_quality$risk[i] == "unhealthy") {
+    current_streak <- current_streak + 1
+    if (current_streak > max_unhealthy_streak) {
+      max_unhealthy_streak <- current_streak
+    }
+  } else {
+    current_streak <- 0  # reset if day is not unhealthy
+  }
+```
+
+**Part 3:** Seasonal Summary with For Loop
+
+```{r}
+#| echo: true
+#Seasonal Summary with For Loop 
+
+season_unhealthy = c("winter" = 0, "spring" = 0, 
+                     "summer" = 0, "fall"=0)
+
+for(i in 1:nrow(air_quality)) { 
+  if(air_quality$risk[i] == "unhealthy") { 
+    s = as.character(air_quality$season[i])
+    season_unhealthy[s] <- season_unhealthy[s]+1}}
+print(season_unhealthy)
+```
+
+```{r}
+#| echo: false
+#Load libraries
+
+library(tidyverse)
+library(janitor)
+library(here)
+```
+
+**Part 4:** Plots
+
+```{r}
+#| echo: true
+#Visualize and report
+
+plot1_title <- sprintf("Daily PM2.5 Concentrations by Season (Max Unhealthy Streak: %d days)", 
+                       max_unhealthy_streak)
+
+ggplot(air_quality, aes(x = day, y = pm25, color = season)) +
+  geom_line(alpha = 0.7) +
+  geom_hline(yintercept = 12, linetype = "dashed", color = "darkgreen") +
+  geom_hline(yintercept = 35.4, linetype = "dashed", color = "red") +
+  facet_wrap(~ season, scales = "free_x") +
+  labs(title = plot1_title,
+       x = "Day of Year",
+       y = "PM2.5 (µg/m³)") +
+  theme_minimal()
+```
+
+```{r}
+#| echo: true
+#Visualize and report plot 2
+
+plot2_title <- sprintf("Days per Risk Category (Max Unhealthy Streak: %d days)", 
+                       max_unhealthy_streak)
+
+risk_counts <- as.data.frame(table(air_quality$risk))
+colnames(risk_counts) <- c("risk", "count")
+
+ggplot(risk_counts, aes(x = risk, y = count, fill = risk)) +
+  geom_bar(stat = "identity") +
+  scale_fill_manual(values = c("good" = "forestgreen", 
+                                "moderate" = "orange", 
+                                "unhealthy" = "red")) +
+  labs(title = plot2_title,
+       x = "Risk Category",
+       y = "Number of Days") +
+  theme_minimal()
+
+sprintf("The longest consecutive streak of unhealthy days was %d days", max_unhealthy_streak)
+
+```
+
+**Summary**:
+
+This analysis of air quality over the course of the year shows majority of the days fall within a "moderate" risk category and the majority of the remaining days falling within the "good" category" with PM2.5 below 12 micro grams/m\^3. The concentration of PM2.5 fluctuated across all four seasons and showed no real seasonal trend. This suggests that local emissions are the major driver of air quality and are less impacted by season or weather patterns. The longest consecutive streak of unhealthy air was 0 days, showing favorable conditions. However this is important to monitor as sensitive members of the population could face increased risk with longer consecutive high risk days. The results indicate the mitigation measures are having a positive effect but could still be improved to lower the moderate risk categorization to good. Maintaining public alter systems and increasing pollution controls could help improve air quality.
